@@ -1,0 +1,66 @@
+未完成的旧尝试，末尾缺少选组论证，此处不能推出 quad_limit。
+import OrdinalQuad
+
+/-! 可分解极限指数的四坐标。商先按 ω 分组，再区分组内各商。 -/
+noncomputable section
+open Set Ordinal Cardinal
+open scoped Ordinal Cardinal
+namespace Particion592.Rangos.Anclaje
+universe u
+variable {a b d : O.{u}} {e : ℕ → O.{u}}
+
+theorem quad_limit (hb : 1+1+1+1 ≤ b) (ab : 1+b ≤ a)
+    (enum : Tiene e (ω^(a+b))) : ForwardLayers (a+b) := by
+  have two : 2 ≤ b := (show (2:O.{u}) = 1+1 from one_add_one_eq_two.symm).le.trans (le_self_add.trans (le_self_add.trans hb))
+  have pb : 0<b := zero_lt_two.trans_le two
+  let o := fun x => x/(ω^a)
+  let f := fun x => tramo e (ω^b) (o x)
+  let g := fun x => indice e (o x/ω)
+  let k := fun x => indice e (o x)
+  have asc : Sube f (Iio (ω^(a+b))) := fun _ _ _ hy lt =>
+    tramo_le (superior enum) (Ordinal.div_le_left lt.le _) (cociente a hy)
+  have gap : a+1+1+1 < a+b := by
+    rw [← Order.succ_le_iff,Order.succ_eq_add_one,add_assoc a,add_assoc a,add_assoc a]
+    exact add_le_add_right hb _
+  apply quad_layers enum f g k asc (add_pos_of_right zero_lt_one (a+1+1)) gap
+  · intro i u
+    obtain ⟨x,hx,rfl⟩ := u.hay
+    refine fibras pb ?_ (numTramo (superior enum) (cociente a hx)).2 u
+    intro y hy
+    change o y ≤ e (f x)
+    rw [← hy.2]
+    exact (numTramo (superior enum) (cociente a hy.1)).1
+  intro S inc i t
+  have fr (x) (hx : x ∈ S) : o x ≤ e (f x) ∧ e (f x) < ω^b :=
+    numTramo (superior enum) (cociente a (inc hx))
+  have gr (x) (hx : x ∈ S) : e (k x)=o x :=
+    igual (superior enum) (cociente a (inc hx))
+  let U := Fibra f S i
+  have small (T : Set O.{u}) (sub : T ⊆ S) (j : ℕ) :
+      ¬ Alta (· < ·) (a+1) (Fibra k T j) := by
+    intro u
+    have eq (x) (hx : x ∈ Fibra k T j) : o x=e j :=
+      (gr x (sub hx.1)).symm.trans (congrArg e hx.2)
+    have l := u.cota (fun x => x%(ω^a)) (ω^a)
+      (fun _ _ => mod_lt _ (opow_pos _ omega0_pos).ne')
+      (fun _ hx _ hy lt => resto lt ((eq _ hx).trans (eq _ hy).symm))
+    exact ((opow_lt_opow_iff_right one_lt_omega0).mpr (lt_add_of_pos_right a zero_lt_one)).not_ge l
+  let Good := {y | Alta (· < ·) (1:O.{u}) (Fibra o U (o y))}
+  have plenty : Alta (· < ·) (a+1+1+1) (U ∩ Good) := by
+    rcases t.dos_colores Good with p|p
+    · exact p
+    obtain ⟨x,hx,hxi⟩ := t.hay
+    have l : e i < ω^b := hxi ▸ (fr x hx).2
+    obtain ⟨j,w⟩ := mucho (p.bajar (show a ≤ a+1+1+1 from
+      le_self_add.trans (le_self_add.trans le_self_add))) pb ab (fun y hy => by
+      rw [← hy.1.2]; exact (fr y hy.1.1).1) l
+    obtain ⟨y,hy,r⟩ := w.hay
+    exact (hy.2 (w.subir fun z hz => ⟨hz.1.1,hz.2.trans r.symm⟩)).elim
+  let V := U ∩ Good
+  have large : Alta (· < ·) (1+1:O.{u}) (o '' V) := by
+    rw [add_assoc (a+1)] at plenty
+    apply plenty.producto o (s:=(· < ·)) (fun x y => lt_asymm x y)
+      (fun _ _ _ _ z => (Ordinal.div_le_left z.le _).eq_or_lt)
+    intro l w
+    apply small V (fun _ ht => ht.1.1) (indice e l)
+    exact w.subir fun _ ht => ⟨ht.1,congrArg (indice e) ht.2⟩
